@@ -7,10 +7,10 @@ import {
   withRepeat, withSequence, withTiming, withDelay,
 } from "react-native-reanimated";
 
+import { useRouter } from "expo-router";
 
 import venvryBackground from '../assets/images/Splash-selection.png'
 import venvryLogo from '../assets/images/VenvryLogo.png'
-
 
 
 function Chevron({ d, delay, scale = 1  }: { d: string; delay: number; scale?: number }) {
@@ -69,6 +69,9 @@ export default function Index() {
     transform: [{ translateX: driftX.value }],
   }));
 
+
+  const router = useRouter();
+
   return (
     <View style={styles.splashScreen}>
       <View style={styles.appDisplay}>
@@ -96,7 +99,7 @@ export default function Index() {
 
         <View style={styles.getStartedContainer}>
           <Animated.View entering={FadeIn.delay(5000).duration(1500)} style={styles.getStartedContainer_1}>
-            <Pressable style={({ pressed }) => [styles.getStartedButton, pressed && { transform: [{ scale: 0.97 }] }]}>
+            <Pressable style={({ pressed }) => [styles.getStartedButton, pressed && { transform: [{ scale: 0.97 }] }]} onPress={() => {router.push('/role-select')}}>
               <View style={styles.buttonText}>
                 <Text style={styles.getStartedTextStyle}>Get started</Text>
               </View>

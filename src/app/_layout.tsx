@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import {
   useFonts,
@@ -7,6 +7,11 @@ import {
   Manrope_700Bold,
   Manrope_800ExtraBold,
 } from "@expo-google-fonts/manrope";
+
+import { Pressable } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+
+import MyHeader from "@/components/myHeader";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -21,8 +26,14 @@ export default function RootLayout() {
     if (loaded) SplashScreen.hideAsync();
   }, [loaded]);
 
+  const router = useRouter()
+
   if (!loaded) return null;
+
   return  <Stack>
               <Stack.Screen name="index"  options={{headerShown: false}}/>
+              <Stack.Screen name="role-select" options={{
+                header: () => <MyHeader />
+              }} />
           </Stack>;
 }
