@@ -1,9 +1,12 @@
 import { StyleSheet, Text, View, StatusBar, Pressable} from 'react-native'
 import React, { useEffect } from 'react'
+
 import Animated, {
   useSharedValue, useAnimatedStyle,
   withRepeat, withTiming, Easing,
+  ZoomIn, FadeInDown, FadeIn 
 } from 'react-native-reanimated'
+
 import Textstyle from '@/components/generalStyles'
 
 import { Ionicons } from '@expo/vector-icons'
@@ -42,16 +45,16 @@ export default function SelectRole() {
         
         <View style={styles.roleContainer_1}>
             <View style={styles.roleContainer_2}>
-                <View style={styles.questionContainer}>
+                <Animated.View entering={FadeInDown.duration(500)} style={styles.questionContainer}>
                     <View style={styles.questionContainer_1}>
                         <Text style={Textstyle.roleHeader}>How will you use Venvry?</Text>
                         <Text style={Textstyle.roleText}>Pick one to start. You can add another role later.</Text>
                     </View>
-                </View>
+                </Animated.View>
 
-                <View style={styles.buyerContainer}>
+                <Animated.View entering={FadeInDown.duration(500).delay(1000)} style={styles.buyerContainer}>
                     <View style={styles.buyerContainer_1}>
-                        <Pressable style={({ pressed }) => [styles.roleButton, {backgroundColor: '#0A0A0A'}, pressed && { transform: [{ scale: 0.97 }] }]} onPress={() => {router.push('/buyer/buyerSplash')}}>
+                        <Pressable style={({ pressed }) => [styles.roleButton, {backgroundColor: '#0A0A0A'}, pressed && { transform: [{ scale: 0.97 }] }]} onPress={() => {router.push('/buyerSplash')}}>
                             <View style={styles.iconContainer}>
                                 <View style={[styles.iconContainer_1, {backgroundColor: '#C6FF00'}]}>
                                     <Ionicons name='bag' size={20} color='#0A0A0A'/>
@@ -74,11 +77,11 @@ export default function SelectRole() {
                             </View>
                         </Pressable>
                     </View>
-                </View>
+                </Animated.View>
 
-                <View style={styles.sellerContainer}>
+                <Animated.View entering={FadeInDown.duration(500).delay(1500)} style={styles.sellerContainer}>
                     <View style={styles.sellerContainer_1}>
-                        <Pressable style={({ pressed }) => [styles.roleButton, {backgroundColor: '#C6FF00'}, pressed && { transform: [{ scale: 0.97 }] }]} onPress={() => {router.push('/seller/sellerSplash')}}>
+                        <Pressable style={({ pressed }) => [styles.roleButton, {backgroundColor: '#C6FF00'}, pressed && { transform: [{ scale: 0.97 }] }]} onPress={() => {router.push('/sellerSplash')}}>
                             <View style={styles.iconContainer}>
                                 <View style={[styles.iconContainer_1, {backgroundColor: '#0A0A0A'}]}>
                                     <Ionicons name='videocam' size={20} color='#C6FF00'/>
@@ -101,11 +104,11 @@ export default function SelectRole() {
                             </View>
                         </Pressable>
                     </View>
-                </View>
+                </Animated.View>
 
-                <View style={styles.riderContainer}>
+                <Animated.View entering={FadeInDown.duration(500).delay(2000)} style={styles.riderContainer}>
                     <View style={styles.riderContainer_1}>
-                        <Pressable style={({ pressed }) => [styles.roleButton, {backgroundColor: '#F6F5F0'}, pressed && { transform: [{ scale: 0.97 }] }]} onPress={() => {router.push('/rider/riderSplash')}}>
+                        <Pressable style={({ pressed }) => [styles.roleButton, {backgroundColor: '#F6F5F0'}, pressed && { transform: [{ scale: 0.97 }] }]} onPress={() => {router.push('/riderSplash')}}>
                             <View style={styles.iconContainer}>
                                 <View style={[styles.iconContainer_1, {backgroundColor: '#0A0A0A'}]}>
                                     <Ionicons name='bicycle' size={20} color='#C6FF00'/>
@@ -128,7 +131,7 @@ export default function SelectRole() {
                             </View>
                         </Pressable>
                     </View>
-                </View>
+                </Animated.View>
 
 
                 <View style={styles.blankSpace}></View>

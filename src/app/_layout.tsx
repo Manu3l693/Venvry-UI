@@ -35,5 +35,9 @@ export default function RootLayout() {
               <Stack.Screen name="role-select" options={{
                 header: () => <MyHeader />
               }} />
+
+              <Stack.Screen name="(buyer)"  options={{headerShown: false}}/>
+              <Stack.Screen name="(seller)" options={{headerShown: false}}/>
+              <Stack.Screen name="(rider)"  options={{headerShown: false}}/> 
           </Stack>;
 }
