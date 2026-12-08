@@ -1,10 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native'
 import React from 'react'
 
-export default function RiderLogin() {
+export default function RiderSignup() {
   return (
     <View>
-      <Text>Rider Login</Text>
+      <Text>Rider signup</Text>
     </View>
   )
 }

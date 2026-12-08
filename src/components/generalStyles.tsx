@@ -8,10 +8,29 @@ const Textstyle = StyleSheet.create({
         color: '#0a0a0a'
     },
 
+    loginHeader: {
+        fontFamily: 'Manrope_800ExtraBold',
+        fontSize: 32,
+        color: '#0a0a0a'
+    },
+
     roleText: {
         fontFamily: 'Manrope_500Medium',
         fontSize: 13,
         color: '#3f3f3b'
+    },
+
+    labelText: {
+        fontFamily: 'Manrope_500Medium',
+        fontSize: 14,
+        color: '#0a0a0a'
+    },
+
+    link: {
+        fontFamily: 'Manrope_800ExtraBold',
+        fontSize: 12,
+        color: '#0a0a0a',
+        textDecorationLine: 'underline'
     },
 
     userRoleHeader: {

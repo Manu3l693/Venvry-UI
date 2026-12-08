@@ -9,8 +9,8 @@ import {
 
 import { useRouter } from "expo-router";
 
-import venvryBackground from '../assets/images/Splash-selection.png'
-import venvryLogo from '../assets/images/VenvryLogo.png'
+import venvryBackground from '@/assets/images/Splash-selection.png'
+import venvryLogo from '@/assets/images/VenvryLogo.png'
 
 
 function Chevron({ d, delay, scale = 1  }: { d: string; delay: number; scale?: number }) {

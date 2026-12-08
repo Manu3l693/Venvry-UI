@@ -7,7 +7,7 @@ import { useRouter } from 'expo-router';
 import Textstyle from '@/components/generalStyles'
 import NudgeIcon from '@/components/NudgeIcon'
 
-import splashImage from '@/assets/expo.icon/Assets/Rider splash-selection.png'
+import splashImage from '@/assets/images/riderSplash.png'
 
 export default function RiderSplash() {
 
@@ -35,7 +35,7 @@ export default function RiderSplash() {
 
           <View style={styles.splashScreenButton}>
             <Animated.View entering={FadeInDown.duration(1000).delay(2500)} style={styles.splashScreenButton_1}>
-              <Pressable style={({ pressed }) => [styles.getStartedButton, pressed && { transform: [{ scale: 0.97 }] }]} onPress={() => router.push('/(rider)/(auth)/login')}>
+              <Pressable style={({ pressed }) => [styles.getStartedButton, pressed && { transform: [{ scale: 0.97 }] }]} onPress={() => router.push({ pathname: '/(auth)/login', params: { role: 'seller' } })}>
                 <View style={styles.buttonText}>
                   <Text style={styles.getStartedTextStyle}>
                     Get started

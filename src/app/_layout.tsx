@@ -39,5 +39,6 @@ export default function RootLayout() {
               <Stack.Screen name="(buyer)"  options={{headerShown: false}}/>
               <Stack.Screen name="(seller)" options={{headerShown: false}}/>
               <Stack.Screen name="(rider)"  options={{headerShown: false}}/> 
+              <Stack.Screen name="(auth)"  options={{headerShown: false}}/> 
           </Stack>;
 }
