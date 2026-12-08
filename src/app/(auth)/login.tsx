@@ -45,14 +45,14 @@ export default function Login() {
                     <View style={styles.welcomeBackHeader}>
                         <Animated.View entering={FadeInDown.duration(1000)} style={styles.welcomeBackHeader_1}>
                             <Text style={Textstyle.loginHeader}>Welcome back</Text>
-                            <Text style={Textstyle.roleText}>Log in to keep buying, selling and delivering.</Text>
+                            <Text style={Textstyle.roleText}>Log in to keep buying, selling or delivering.</Text>
                         </Animated.View>
                     </View>
 
                     <View style={styles.textInputContainer}>
                         <View style={styles.textInputContainer_1}>
                             <Animated.View entering={FadeInDown.duration(1000).delay(1000)} style={styles.emailContainer}>
-                                <View entering={FadeInDown.duration(1000).delay(1000)} style={styles.labelContainer}>
+                                <View style={styles.labelContainer}>
                                     <Text style={Textstyle.labelText}>Email</Text>
                                 </View>
 
