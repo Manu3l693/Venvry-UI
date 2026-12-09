@@ -53,7 +53,7 @@ export default function Login() {
                         <View style={styles.textInputContainer_1}>
                             <Animated.View entering={FadeInDown.duration(1000).delay(1000)} style={styles.emailContainer}>
                                 <View style={styles.labelContainer}>
-                                    <Text style={Textstyle.labelText}>Email</Text>
+                                    <Text style={Textstyle.signUplabel}>Email</Text>
                                 </View>
 
                                 <View style={styles.emailTextInputContainer}>
@@ -67,7 +67,7 @@ export default function Login() {
 
                             <Animated.View entering={FadeInDown.duration(1000).delay(1500)} style={styles.passwordContainer}>
                                 <View style={styles.labelContainer}>
-                                    <Text style={Textstyle.labelText}>Password</Text>
+                                    <Text style={Textstyle.signUplabel}>Password</Text>
                                 </View>
 
                                 <View style={styles.emailTextInputContainer}>
@@ -128,7 +128,7 @@ export default function Login() {
 
                         <Animated.View entering={FadeInDown.duration(1000).delay(4000)} style={styles.createAccount}>
                             <View style={styles.createAccount_1}>
-                                <Text style={[Textstyle.roleText]}>Don't have an account?<Link href={signupHref} style={[Textstyle.link, {fontSize: 13}]}>Sign up</Link></Text>
+                                <Text style={[Textstyle.roleText]}>Don't have an account?{''}<Link href={signupHref} style={[Textstyle.link, {fontSize: 13}]}>Sign up</Link></Text>
                             </View>
                         </Animated.View>
                     </View>

@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View, StatusBar, Pressable} from 'react-native'
+import { StyleSheet, Text, View, Pressable} from 'react-native'
 import React, { useEffect } from 'react'
 
 import Animated, {
@@ -41,7 +41,6 @@ export default function SelectRole() {
 
   return (
     <View style={styles.roleContainer}>
-        <StatusBar barStyle='dark-content'/>
         
         <View style={styles.roleContainer_1}>
             <View style={styles.roleContainer_2}>

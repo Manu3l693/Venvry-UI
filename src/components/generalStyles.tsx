@@ -26,6 +26,12 @@ const Textstyle = StyleSheet.create({
         color: '#0a0a0a'
     },
 
+    signUplabel: {
+        fontFamily: 'Manrope_800ExtraBold',
+        fontSize: 11,
+        color: '#0a0a0a'
+    },
+
     link: {
         fontFamily: 'Manrope_800ExtraBold',
         fontSize: 12,

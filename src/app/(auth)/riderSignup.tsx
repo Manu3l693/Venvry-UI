@@ -1,12 +1,405 @@
-import { StyleSheet, Text, View } from 'react-native'
-import React from 'react'
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+
+import { useState } from 'react'
+
+import Animated, {
+  useSharedValue, useAnimatedStyle,
+  withRepeat, withTiming, Easing,
+  ZoomIn, FadeInDown, FadeIn 
+} from 'react-native-reanimated'
+
+import Textstyle from '@/components/generalStyles'
+
+import { GoogleIcon, AppleIcon } from '@/components/socialIcons'
+import { Link } from 'expo-router'
 
 export default function RiderSignup() {
+
+  const [pageHeight, setPageHeight] = useState<number | undefined>(undefined)
+
+  const vehicles = ['Motorbike', 'Bicycle', 'Van'] as const;
+  type Vehicle = (typeof vehicles)[number];
+
+  const [vehicle, setVehicle] = useState<Vehicle | null>(null); // nothing selected at first
+
   return (
-    <View>
-      <Text>Rider signup</Text>
-    </View>
+    <ScrollView
+    style={{ backgroundColor: '#F6F5F0' }}
+    contentContainerStyle={{ flexGrow: 1, height: pageHeight }}
+    onLayout={(e) =>
+      setPageHeight((prev) => prev ?? e.nativeEvent.layout.height)
+    }
+    keyboardShouldPersistTaps="handled"
+    automaticallyAdjustKeyboardInsets
+    showsVerticalScrollIndicator={false}
+    >
+      <View style={styles.container}>
+        <View style={styles.container_1}>
+          <View style={styles.becomeRiderContainer}>
+            <Animated.View entering={FadeInDown.duration(1000)} style={styles.becomeRiderContainer_1}>
+              <Text style={[Textstyle.loginHeader, {fontSize: 30}]}>Become a rider</Text>
+              <Text style={Textstyle.roleText}>We verify every rider so sellers can trust you.</Text>
+            </Animated.View>
+          </View>
+
+          <View style={styles.riderInputContainer}>
+            <View style={styles.riderInputContainer_1}>
+              <Animated.View entering={FadeInDown.duration(1000).delay(1000)} style={styles.riderTextInputContainer}>
+                <View style={styles.labelContainer}>
+                  <Text style={Textstyle.signUplabel}>Full name</Text>
+                </View>
+
+                <View style={styles.textInputContainer}>
+                  <TextInput style={styles.textInputStyle} placeholder='As on your NIN' placeholderTextColor='#757575'/>
+                </View>
+
+                <View style={styles.messageContainer}>
+                  <Text style={Textstyle.labelText}></Text>
+                </View>
+              </Animated.View>
+
+              <Animated.View entering={FadeInDown.duration(1000).delay(1500)} style={styles.riderTextInputContainer}>
+                <View style={styles.labelContainer}>
+                  <Text style={Textstyle.signUplabel}>Email</Text>
+                </View>
+
+                <View style={styles.textInputContainer}>
+                  <TextInput style={styles.textInputStyle} placeholder='you@example.com' placeholderTextColor='#757575'/>
+                </View>
+
+                <View style={styles.messageContainer}>
+                  <Text style={Textstyle.labelText}></Text>
+                </View>
+              </Animated.View>
+
+              <Animated.View entering={FadeInDown.duration(1000).delay(2000)} style={styles.riderTextInputContainer}>
+                <View style={styles.labelContainer}>
+                  <Text style={Textstyle.signUplabel}>Password</Text>
+                </View>
+
+                <View style={styles.textInputContainer}>
+                  <TextInput style={styles.textInputStyle} placeholder='At least 8 characters' placeholderTextColor='#757575'/>
+                </View>
+
+                <View style={styles.messageContainer}>
+                  <Text style={Textstyle.labelText}></Text>
+                </View>
+              </Animated.View>
+
+              <Animated.View entering={FadeInDown.duration(1000).delay(2500)} style={styles.riderVehicleContainer}>
+                <View style={styles.labelContainer}>
+                  <Text style={Textstyle.signUplabel}>Vehicle</Text>
+                </View>
+
+                <View style={styles.vehicleSelectionContainer}>
+                  <View style={{ flexDirection: 'row', gap: 10, height: '100%', justifyContent: 'center'}} accessibilityRole="radiogroup">
+                    {vehicles.map((v) => {
+                      const selected = vehicle === v;
+                      return (
+                        <Pressable
+                          key={v}
+                          onPress={() => setVehicle(v)}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected }}
+                          style={{
+                            flex: 1, height: 38, borderRadius: 12,
+                            alignItems: 'center', justifyContent: 'center',
+                            borderWidth: 2,
+                            borderColor: selected ? '#0A0A0A' : '#0A0A0A26', // light outline so unselected chips look tappable
+                            backgroundColor: selected ? '#0A0A0A' : 'transparent',
+                          }}
+                        >
+                          <Text style={{ color: selected ? '#C6FF00' : '#0A0A0A', fontWeight: '800', fontSize: 12 }}>
+                            {v}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+
+                <View style={styles.messageContainer}>
+                  <Text style={Textstyle.labelText}></Text>
+                </View>
+              </Animated.View>
+            </View>
+          </View>
+
+          <View style={styles.signupButtonContainer}>
+            <View style={styles.signupButtonContainer_1}>
+
+              <Animated.View entering={FadeInDown.duration(1000).delay(3000)} style={styles.riderSignupContainer}>
+                <Pressable style={styles.signupButtonStyles}>
+                  <Text style={[Textstyle.link, {fontSize: 15, textDecorationLine: 'none'}]}>Create account</Text>
+                </Pressable>
+              </Animated.View>
+
+              <Animated.View entering={FadeInDown.duration(1000).delay(3500)} style={styles.orContinueWith}>
+                <View style={styles.dash1}>
+                  <View style={styles.dash_1}></View>
+                </View>
+                
+                <View style={styles.orContinue}>
+                  <Text style={[Textstyle.roleHeader, {color: '#3f3f3b', fontSize: 11}]}>or continue with</Text>
+                </View>
+                
+                <View style={styles.dash2}>
+                  <View style={styles.dash_2}></View>
+                </View>
+              </Animated.View>
+
+              <Animated.View entering={FadeInDown.duration(1000).delay(4000)} style={styles.otherOptions}>
+                <View style={styles.loginOption_1}>
+                  <View style={styles.googleContainer}>
+                    <Pressable style={styles.googleStyles}>
+                      <GoogleIcon />
+                    </Pressable>
+                  </View>
+                                  
+                  <View style={styles.appleContainer}>
+                    <Pressable style={styles.googleStyles}>
+                      <AppleIcon />
+                    </Pressable>
+                  </View>
+                </View>
+              </Animated.View>
+
+              <Animated.View entering={FadeInDown.duration(1000).delay(4500)} style={styles.alreadyHaveAccount}>
+                <View style={styles.alreadyHaveAccount_1}>
+                  <Text style={[Textstyle.roleText]}>Already have an account?{''}<Link href={{ pathname: '/login', params: { role: 'buyer' } }} replace style={[Textstyle.link, {fontSize: 13}]}>Log in</Link></Text>
+                </View>
+              </Animated.View>
+
+            </View>
+          </View>
+        </View>
+      </View>
+    </ScrollView>
   )
 }
 
-const styles = StyleSheet.create({})
+const styles = StyleSheet.create({
+  container: {
+    // backgroundColor: 'red',
+    width: '100%',
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+
+  container_1: {
+    // backgroundColor: 'yellow',
+    width: '90%',
+    height: '90%',
+    position: 'absolute',
+    top: 1
+  },
+
+  becomeRiderContainer: {
+    // backgroundColor: 'green',
+    width: '100%',
+    height: '10%',
+    alignItems: 'center'
+  },
+
+  becomeRiderContainer_1: {
+    // backgroundColor: 'aqua',
+    width: '80%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'space-around'
+  },
+
+  riderInputContainer: {
+    // backgroundColor: 'blue',
+    width: '100%',
+    height: '60%'
+  },
+
+  riderInputContainer_1: {
+    // backgroundColor: 'green',
+    width: '100%',
+    height: '90%',
+    position: 'absolute',
+    bottom: 0,
+    justifyContent: 'space-between'
+  },
+
+  riderTextInputContainer: {
+    // backgroundColor: 'pink',
+    width: '100%',
+    height: '24.5%'
+  },
+
+  labelContainer: {
+    // backgroundColor: 'aqua',
+    width: '100%',
+    height: '25%',
+    justifyContent: 'flex-start'
+  },
+
+  textInputContainer: {
+    // backgroundColor: 'yellowgreen',
+    width: '100%',
+    height: '55%'
+  },
+
+  textInputStyle: {
+    backgroundColor: '#FFFFFF',
+    width: '100%',
+    height: '100%',
+    borderRadius: 7,
+    borderWidth: 1,
+    borderColor: '#DADADA',
+    paddingLeft: '5%'
+  },
+
+  messageContainer: {
+    // backgroundColor: 'aqua',
+    width: '100%',
+    height: '20%',
+    justifyContent: 'center'
+  },
+
+  riderVehicleContainer: {
+    // backgroundColor: 'gold',
+    width: '100%',
+    height: '24.5%'
+  },
+
+  vehicleSelectionContainer: {
+    // backgroundColor: 'green',
+    width: '100%',
+    height: '55%'
+  },
+
+  signupButtonContainer: {
+    // backgroundColor: 'red',
+    width: '100%',
+    height: '30%'
+  },
+
+  signupButtonContainer_1: {
+    // backgroundColor: 'blue',
+    width: '100%',
+    height: '95%',
+    position: 'absolute',
+    bottom: 0
+  },
+
+  riderSignupContainer: {
+    // backgroundColor: 'gold',
+    width: '100%',
+    height: '30%'
+  },
+
+  signupButtonStyles: {
+    backgroundColor: '#C6FF00',
+    width: '100%',
+    height: '90%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 15
+  },
+
+  orContinueWith: {
+    // backgroundColor: 'purple',
+    width: '100%',
+    height: '20%',
+    flexDirection: 'row'
+  },
+
+  dash1: {
+    // backgroundColor: 'green',
+    width: '35%',
+    height: '100%',
+    alignItems: 'flex-start',
+    justifyContent: 'center'
+  },
+
+  dash_1: {
+    backgroundColor: '#C7C6C2',
+    width: '95%',
+    height: '1.5%'
+  },
+
+  orContinue: {
+    // backgroundColor: 'aqua',
+    width: '30%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+
+  dash2: {
+    // backgroundColor: 'green',
+    width: '35%',
+    height: '100%',
+    alignItems: 'flex-end',
+    justifyContent: 'center'
+  },
+
+  dash_2: {
+    backgroundColor: '#C7C6C2',
+    width: '95%',
+    height: '1.5%'
+  },
+
+  otherOptions: {
+    // backgroundColor: 'aqua',
+    width: '100%',
+    height: '35%',
+    alignItems: 'center'
+  },
+
+  loginOption_1: {
+    // backgroundColor: 'blue',
+    width: '40%',
+    height: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around'
+  },
+
+  googleContainer: {
+    // backgroundColor: 'red',
+    width: '40%',
+    height: '70%',
+    alignItems: 'center',
+    justifyContent: 'center'
+        
+  },
+
+  appleContainer: {
+    // backgroundColor: 'gold',
+    width: '40%',
+    height: '70%',
+    alignItems: 'center',
+  justifyContent: 'center'
+        
+  },
+
+  googleStyles: {
+    // backgroundColor: 'yellow',
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+
+  alreadyHaveAccount: {
+    // backgroundColor: 'pink',
+    width: '100%',
+    height: '15%',
+    alignItems: 'center',
+    justifyContent: 'flex-end'
+  },
+  
+  alreadyHaveAccount_1: {
+    // backgroundColor: 'green',
+    width: '70%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'flex-end'
+  }
+})

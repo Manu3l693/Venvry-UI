@@ -40,7 +40,7 @@ export default function RootLayout() {
   return (
     <Stack>
       <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="role-select" options={{ header: () => <MyHeader /> }} />
+      <Stack.Screen name="role-select" options={{ header: () => <MyHeader />, statusBarStyle: 'dark'}} />
       <Stack.Screen name="(buyer)" options={{ headerShown: false }} />
       <Stack.Screen name="(seller)" options={{ headerShown: false }} />
       <Stack.Screen name="(rider)" options={{ headerShown: false }} />

@@ -6,7 +6,7 @@ export default function RootLayout(){
           
     return <Stack>
         <Stack.Screen name="sellerSplash" options={{
-            header: () => <RoleSplashHeader user='SELLER' />
+            header: () => <RoleSplashHeader user='SELLER' />, statusBarStyle: 'light'
         }}/>
 
         <Stack.Screen name="(auth)" options={{headerShown: false}}/>
