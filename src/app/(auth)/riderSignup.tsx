@@ -1,6 +1,7 @@
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 
-import { useState } from 'react'
+import {  ComponentRef, useEffect, useRef, useState } from 'react'
+import { Ionicons } from '@expo/vector-icons'
 
 import Animated, {
   useSharedValue, useAnimatedStyle,
@@ -13,167 +14,236 @@ import Textstyle from '@/components/generalStyles'
 import { GoogleIcon, AppleIcon } from '@/components/socialIcons'
 import { Link } from 'expo-router'
 
-export default function RiderSignup() {
 
-  const [pageHeight, setPageHeight] = useState<number | undefined>(undefined)
+const PUSH_UP = 80 // how many pixels the page moves up when the keyboard opens. Smaller = less, bigger = more
+
+
+export default function RiderSignup() {
 
   const vehicles = ['Motorbike', 'Bicycle', 'Van'] as const;
   type Vehicle = (typeof vehicles)[number];
 
   const [vehicle, setVehicle] = useState<Vehicle | null>(null); // nothing selected at first
 
+  const [showPassword, setShowPassword] = useState(false)
+
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
+  const passwordFocused = useRef(false)
+
+  const [pageHeight, setPageHeight] = useState<number | undefined>(undefined) // locked at first layout
+  const [viewHeight, setViewHeight] = useState(0)                             // current visible height
+  const [keyboardHeight, setKeyboardHeight] = useState(0)
+
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', (e) =>
+      setKeyboardHeight(e.endCoordinates.height)
+    )
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardHeight(0))
+    return () => {
+      show.remove()
+      hide.remove()
+    }
+  }, [])
+
+  // extra space needed under the page (zero if Android already shrank the window itself)
+  const extraSpace = pageHeight
+    ? Math.max(0, keyboardHeight - (pageHeight - viewHeight))
+    : 0
+
+  const pushPageUp = () => {
+    scrollRef.current?.scrollTo({ y: PUSH_UP, animated: true })
+  }
+
+  // once the keyboard is up, push the page up so the password field is visible
+  useEffect(() => {
+    if (keyboardHeight > 0 && passwordFocused.current) {
+      setTimeout(pushPageUp, 100)
+    }
+  }, [keyboardHeight])
+
   return (
     <ScrollView
+    ref={scrollRef}
     style={{ backgroundColor: '#F6F5F0' }}
-    contentContainerStyle={{ flexGrow: 1, height: pageHeight }}
-    onLayout={(e) =>
-      setPageHeight((prev) => prev ?? e.nativeEvent.layout.height)
-    }
+    contentContainerStyle={{ flexGrow: 1 }}
+    onLayout={(e) => {
+      const h = e.nativeEvent.layout.height
+      setPageHeight((prev) => prev ?? h)
+      setViewHeight(h)
+    }}
     keyboardShouldPersistTaps="handled"
-    automaticallyAdjustKeyboardInsets
     showsVerticalScrollIndicator={false}
     >
-      <View style={styles.container}>
-        <View style={styles.container_1}>
-          <View style={styles.becomeRiderContainer}>
-            <Animated.View entering={FadeInDown.duration(1000)} style={styles.becomeRiderContainer_1}>
-              <Text style={[Textstyle.loginHeader, {fontSize: 30}]}>Become a rider</Text>
-              <Text style={Textstyle.roleText}>We verify every rider so sellers can trust you.</Text>
-            </Animated.View>
-          </View>
-
-          <View style={styles.riderInputContainer}>
-            <View style={styles.riderInputContainer_1}>
-              <Animated.View entering={FadeInDown.duration(1000).delay(1000)} style={styles.riderTextInputContainer}>
-                <View style={styles.labelContainer}>
-                  <Text style={Textstyle.signUplabel}>Full name</Text>
-                </View>
-
-                <View style={styles.textInputContainer}>
-                  <TextInput style={styles.textInputStyle} placeholder='As on your NIN' placeholderTextColor='#757575'/>
-                </View>
-
-                <View style={styles.messageContainer}>
-                  <Text style={Textstyle.labelText}></Text>
-                </View>
-              </Animated.View>
-
-              <Animated.View entering={FadeInDown.duration(1000).delay(1500)} style={styles.riderTextInputContainer}>
-                <View style={styles.labelContainer}>
-                  <Text style={Textstyle.signUplabel}>Email</Text>
-                </View>
-
-                <View style={styles.textInputContainer}>
-                  <TextInput style={styles.textInputStyle} placeholder='you@example.com' placeholderTextColor='#757575'/>
-                </View>
-
-                <View style={styles.messageContainer}>
-                  <Text style={Textstyle.labelText}></Text>
-                </View>
-              </Animated.View>
-
-              <Animated.View entering={FadeInDown.duration(1000).delay(2000)} style={styles.riderTextInputContainer}>
-                <View style={styles.labelContainer}>
-                  <Text style={Textstyle.signUplabel}>Password</Text>
-                </View>
-
-                <View style={styles.textInputContainer}>
-                  <TextInput style={styles.textInputStyle} placeholder='At least 8 characters' placeholderTextColor='#757575'/>
-                </View>
-
-                <View style={styles.messageContainer}>
-                  <Text style={Textstyle.labelText}></Text>
-                </View>
-              </Animated.View>
-
-              <Animated.View entering={FadeInDown.duration(1000).delay(2500)} style={styles.riderVehicleContainer}>
-                <View style={styles.labelContainer}>
-                  <Text style={Textstyle.signUplabel}>Vehicle</Text>
-                </View>
-
-                <View style={styles.vehicleSelectionContainer}>
-                  <View style={{ flexDirection: 'row', gap: 10, height: '100%', justifyContent: 'center'}} accessibilityRole="radiogroup">
-                    {vehicles.map((v) => {
-                      const selected = vehicle === v;
-                      return (
-                        <Pressable
-                          key={v}
-                          onPress={() => setVehicle(v)}
-                          accessibilityRole="radio"
-                          accessibilityState={{ selected }}
-                          style={{
-                            flex: 1, height: 38, borderRadius: 12,
-                            alignItems: 'center', justifyContent: 'center',
-                            borderWidth: 2,
-                            borderColor: selected ? '#0A0A0A' : '#0A0A0A26', // light outline so unselected chips look tappable
-                            backgroundColor: selected ? '#0A0A0A' : 'transparent',
-                          }}
-                        >
-                          <Text style={{ color: selected ? '#C6FF00' : '#0A0A0A', fontWeight: '800', fontSize: 12 }}>
-                            {v}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-
-                <View style={styles.messageContainer}>
-                  <Text style={Textstyle.labelText}></Text>
-                </View>
+      <View style={{ height: pageHeight }}>
+        <View style={styles.container}>
+          <View style={styles.container_1}>
+            <View style={styles.becomeRiderContainer}>
+              <Animated.View entering={FadeInDown.duration(1000)} style={styles.becomeRiderContainer_1}>
+                <Text style={[Textstyle.loginHeader, {fontSize: 30}]}>Become a rider</Text>
+                <Text style={Textstyle.roleText}>We verify every rider so sellers can trust you.</Text>
               </Animated.View>
             </View>
-          </View>
 
-          <View style={styles.signupButtonContainer}>
-            <View style={styles.signupButtonContainer_1}>
+            <View style={styles.riderInputContainer}>
+              <View style={styles.riderInputContainer_1}>
+                <Animated.View entering={FadeInDown.duration(1000).delay(1000)} style={styles.riderTextInputContainer}>
+                  <View style={styles.labelContainer}>
+                    <Text style={Textstyle.signUplabel}>Full name</Text>
+                  </View>
 
-              <Animated.View entering={FadeInDown.duration(1000).delay(3000)} style={styles.riderSignupContainer}>
-                <Pressable style={styles.signupButtonStyles}>
-                  <Text style={[Textstyle.link, {fontSize: 15, textDecorationLine: 'none'}]}>Create account</Text>
-                </Pressable>
-              </Animated.View>
+                  <View style={styles.textInputContainer}>
+                    <TextInput style={styles.textInputStyle} placeholder='As on your NIN' placeholderTextColor='#757575'/>
+                  </View>
 
-              <Animated.View entering={FadeInDown.duration(1000).delay(3500)} style={styles.orContinueWith}>
-                <View style={styles.dash1}>
-                  <View style={styles.dash_1}></View>
-                </View>
-                
-                <View style={styles.orContinue}>
-                  <Text style={[Textstyle.roleHeader, {color: '#3f3f3b', fontSize: 11}]}>or continue with</Text>
-                </View>
-                
-                <View style={styles.dash2}>
-                  <View style={styles.dash_2}></View>
-                </View>
-              </Animated.View>
+                  <View style={styles.messageContainer}>
+                    <Text style={Textstyle.labelText}></Text>
+                  </View>
+                </Animated.View>
 
-              <Animated.View entering={FadeInDown.duration(1000).delay(4000)} style={styles.otherOptions}>
-                <View style={styles.loginOption_1}>
-                  <View style={styles.googleContainer}>
-                    <Pressable style={styles.googleStyles}>
-                      <GoogleIcon />
+                <Animated.View entering={FadeInDown.duration(1000).delay(1500)} style={styles.riderTextInputContainer}>
+                  <View style={styles.labelContainer}>
+                    <Text style={Textstyle.signUplabel}>Email</Text>
+                  </View>
+
+                  <View style={styles.textInputContainer}>
+                    <TextInput style={styles.textInputStyle} placeholder='you@example.com' placeholderTextColor='#757575'/>
+                  </View>
+
+                  <View style={styles.messageContainer}>
+                    <Text style={Textstyle.labelText}></Text>
+                  </View>
+                </Animated.View>
+
+                <Animated.View entering={FadeInDown.duration(1000).delay(2000)} style={styles.riderTextInputContainer}>
+                  <View style={styles.labelContainer}>
+                    <Text style={Textstyle.signUplabel}>Password</Text>
+                  </View>
+
+                  <View style={styles.textInputContainer}>
+                    <TextInput
+                      style={[styles.textInputStyle, { paddingRight: '14%' }]}
+                      placeholder='At least 8 characters'
+                      placeholderTextColor='#757575'
+                      secureTextEntry={!showPassword}
+                      autoCapitalize='none'
+                      autoCorrect={false}
+                      onFocus={() => {
+                        passwordFocused.current = true
+                        if (keyboardHeight > 0) pushPageUp()
+                      }}
+                      onBlur={() => { passwordFocused.current = false }}
+                    />
+                    <Pressable
+                      style={styles.eyeButton}
+                      onPress={() => setShowPassword((prev) => !prev)}
+                      hitSlop={12}
+                      accessibilityRole='button'
+                      accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      <Ionicons
+                        name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                        size={20}
+                        color='#757575'
+                      />
                     </Pressable>
                   </View>
-                                  
-                  <View style={styles.appleContainer}>
-                    <Pressable style={styles.googleStyles}>
-                      <AppleIcon />
-                    </Pressable>
+
+                  <View style={styles.messageContainer}>
+                    <Text style={Textstyle.labelText}></Text>
                   </View>
-                </View>
-              </Animated.View>
+                </Animated.View>
 
-              <Animated.View entering={FadeInDown.duration(1000).delay(4500)} style={styles.alreadyHaveAccount}>
-                <View style={styles.alreadyHaveAccount_1}>
-                  <Text style={[Textstyle.roleText]}>Already have an account?{''}<Link href={{ pathname: '/login', params: { role: 'buyer' } }} replace style={[Textstyle.link, {fontSize: 13}]}>Log in</Link></Text>
-                </View>
-              </Animated.View>
+                <Animated.View entering={FadeInDown.duration(1000).delay(2500)} style={styles.riderVehicleContainer}>
+                  <View style={styles.labelContainer}>
+                    <Text style={Textstyle.signUplabel}>Vehicle</Text>
+                  </View>
 
+                  <View style={styles.vehicleSelectionContainer}>
+                    <View style={{ flexDirection: 'row', gap: 10, height: '100%', justifyContent: 'center'}} accessibilityRole="radiogroup">
+                      {vehicles.map((v) => {
+                        const selected = vehicle === v;
+                        return (
+                          <Pressable
+                            key={v}
+                            onPress={() => setVehicle(v)}
+                            accessibilityRole="radio"
+                            accessibilityState={{ selected }}
+                            style={{
+                              flex: 1, height: 38, borderRadius: 12,
+                              alignItems: 'center', justifyContent: 'center',
+                              borderWidth: 2,
+                              borderColor: selected ? '#0A0A0A' : '#0A0A0A26', // light outline so unselected chips look tappable
+                              backgroundColor: selected ? '#0A0A0A' : 'transparent',
+                            }}
+                          >
+                            <Text style={{ color: selected ? '#C6FF00' : '#0A0A0A', fontWeight: '800', fontSize: 12 }}>
+                              {v}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+
+                  <View style={styles.messageContainer}>
+                    <Text style={Textstyle.labelText}></Text>
+                  </View>
+                </Animated.View>
+              </View>
+            </View>
+
+            <View style={styles.signupButtonContainer}>
+              <View style={styles.signupButtonContainer_1}>
+
+                <Animated.View entering={FadeInDown.duration(1000).delay(3000)} style={styles.riderSignupContainer}>
+                  <Pressable style={styles.signupButtonStyles}>
+                    <Text style={[Textstyle.link, {fontSize: 15, textDecorationLine: 'none'}]}>Create account</Text>
+                  </Pressable>
+                </Animated.View>
+
+                <Animated.View entering={FadeInDown.duration(1000).delay(3500)} style={styles.orContinueWith}>
+                  <View style={styles.dash1}>
+                    <View style={styles.dash_1}></View>
+                  </View>
+                  
+                  <View style={styles.orContinue}>
+                    <Text style={[Textstyle.roleHeader, {color: '#3f3f3b', fontSize: 11}]}>or continue with</Text>
+                  </View>
+                  
+                  <View style={styles.dash2}>
+                    <View style={styles.dash_2}></View>
+                  </View>
+                </Animated.View>
+
+                <Animated.View entering={FadeInDown.duration(1000).delay(4000)} style={styles.otherOptions}>
+                  <View style={styles.loginOption_1}>
+                    <View style={styles.googleContainer}>
+                      <Pressable style={styles.googleStyles}>
+                        <GoogleIcon />
+                      </Pressable>
+                    </View>
+                                    
+                    <View style={styles.appleContainer}>
+                      <Pressable style={styles.googleStyles}>
+                        <AppleIcon />
+                      </Pressable>
+                    </View>
+                  </View>
+                </Animated.View>
+
+                <Animated.View entering={FadeInDown.duration(1000).delay(4500)} style={styles.alreadyHaveAccount}>
+                  <View style={styles.alreadyHaveAccount_1}>
+                    <Text style={[Textstyle.roleText]}>Already have an account?{''}<Link href={{ pathname: '/login', params: { role: 'rider' } }} replace style={[Textstyle.link, {fontSize: 13}]}>Log in</Link></Text>
+                  </View>
+                </Animated.View>
+
+              </View>
             </View>
           </View>
         </View>
       </View>
+
+      <View style={{ height: Math.min(extraSpace, PUSH_UP) }} />
     </ScrollView>
   )
 }
@@ -252,6 +322,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#DADADA',
     paddingLeft: '5%'
+  },
+
+  eyeButton: {
+    position: 'absolute',
+    right: 0,
+    width: '14%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center'
   },
 
   messageContainer: {
@@ -375,7 +454,7 @@ const styles = StyleSheet.create({
     width: '40%',
     height: '70%',
     alignItems: 'center',
-  justifyContent: 'center'
+    justifyContent: 'center'
         
   },
 

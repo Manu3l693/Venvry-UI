@@ -99,7 +99,7 @@ export default function Index() {
 
         <View style={styles.getStartedContainer}>
           <Animated.View entering={FadeIn.delay(5000).duration(1500)} style={styles.getStartedContainer_1}>
-            <Pressable style={({ pressed }) => [styles.getStartedButton, pressed && { transform: [{ scale: 0.97 }] }]} onPress={() => {router.push('/role-select')}}>
+            <Pressable style={({ pressed }) => [styles.getStartedButton, pressed && { transform: [{ scale: 0.97 }] }]} onPress={() => {router.replace('/role-select')}}>
               <View style={styles.buttonText}>
                 <Text style={styles.getStartedTextStyle}>Get started</Text>
               </View>

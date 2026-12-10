@@ -10,7 +10,7 @@ import Animated, {
 import Textstyle from '@/components/generalStyles'
 
 import { Ionicons } from '@expo/vector-icons'
-import { useRouter } from 'expo-router'
+import { useRouter, Stack } from 'expo-router'
 
 
 function NudgeChevron({ color = '#C6FF00' }: { color?: string }) {
@@ -43,8 +43,10 @@ export default function SelectRole() {
     <View style={styles.roleContainer}>
         
         <View style={styles.roleContainer_1}>
+            <Stack.Screen options={{ headerBackVisible: false, gestureEnabled: false }} />
+
             <View style={styles.roleContainer_2}>
-                <Animated.View entering={FadeInDown.duration(500)} style={styles.questionContainer}>
+                <Animated.View entering={FadeInDown.duration(500).delay(500)} style={styles.questionContainer}>
                     <View style={styles.questionContainer_1}>
                         <Text style={Textstyle.roleHeader}>How will you use Venvry?</Text>
                         <Text style={Textstyle.roleText}>Pick one to start. You can add another role later.</Text>

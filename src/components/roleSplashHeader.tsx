@@ -19,7 +19,7 @@ export default function RoleSplashHeader({user}:Role) {
         <Ionicons name="chevron-back" size={20} color="#FFFFFF" />
       </Pressable>
 
-      <Animated.View entering={ZoomIn.duration(700).delay(500)} style={styles.roleButton}>
+      <Animated.View entering={ZoomIn.duration(1000).delay(500)} style={styles.roleButton}>
         <Text style={styles.rolseButtonText}>{user}</Text>
       </Animated.View>
     </View>

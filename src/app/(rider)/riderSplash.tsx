@@ -35,7 +35,7 @@ export default function RiderSplash() {
 
           <View style={styles.splashScreenButton}>
             <Animated.View entering={FadeInDown.duration(1000).delay(2500)} style={styles.splashScreenButton_1}>
-              <Pressable style={({ pressed }) => [styles.getStartedButton, pressed && { transform: [{ scale: 0.97 }] }]} onPress={() => router.push({ pathname: '/(auth)/login', params: { role: 'rider' } })}>
+              <Pressable style={({ pressed }) => [styles.getStartedButton, pressed && { transform: [{ scale: 0.97 }] }]} onPress={() => router.replace({ pathname: '/(auth)/login', params: { role: 'rider' } })}>
                 <View style={styles.buttonText}>
                   <Text style={styles.getStartedTextStyle}>
                     Get started

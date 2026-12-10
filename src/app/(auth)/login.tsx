@@ -1,9 +1,9 @@
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
-import { useState } from 'react'
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import {  ComponentRef, useEffect, useRef, useState } from 'react'
 
 import Textstyle from '@/components/generalStyles'
 import { GoogleIcon, AppleIcon } from '@/components/socialIcons'
-
+import { Ionicons } from '@expo/vector-icons'
 import Animated, {
   useSharedValue, useAnimatedStyle,
   withRepeat, withTiming, Easing,
@@ -12,6 +12,8 @@ import Animated, {
 
 import { Link, useLocalSearchParams, Href } from 'expo-router'
 
+
+const PUSH_UP = 40 // how many pixels the page moves up when the keyboard opens. Smaller = less, bigger = more
 
 const signupRoutes: Record<string, Href> = {
   buyer: '/buyerSignup',     // your buyer sign-up file name
@@ -24,117 +26,180 @@ export default function Login() {
     const { role } = useLocalSearchParams<{ role?: string }>()
     const signupHref: Href = (role && signupRoutes[role]) || '/role-select'
 
-    const [pageHeight, setPageHeight] = useState<number | undefined>(undefined)
+    const [showPassword, setShowPassword] = useState(false)
 
-    console.log('role on login:', role)
+    const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
+    const passwordFocused = useRef(false)
+
+    const [pageHeight, setPageHeight] = useState<number | undefined>(undefined) // locked at first layout
+    const [viewHeight, setViewHeight] = useState(0)                             // current visible height
+    const [keyboardHeight, setKeyboardHeight] = useState(0)
+
+    useEffect(() => {
+        const show = Keyboard.addListener('keyboardDidShow', (e) =>
+            setKeyboardHeight(e.endCoordinates.height)
+        )
+        const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardHeight(0))
+        return () => {
+            show.remove()
+            hide.remove()
+        }
+    }, [])
+
+    // extra space needed under the page (zero if Android already shrank the window itself)
+    const extraSpace = pageHeight
+        ? Math.max(0, keyboardHeight - (pageHeight - viewHeight))
+        : 0
+
+    const pushPageUp = () => {
+        scrollRef.current?.scrollTo({ y: PUSH_UP, animated: true })
+    }
+
+    // once the keyboard is up, push the page up so the password field is visible
+    useEffect(() => {
+        if (keyboardHeight > 0 && passwordFocused.current) {
+            setTimeout(pushPageUp, 100)
+        }
+    }, [keyboardHeight])
 
   return (
     <ScrollView
+        ref={scrollRef}
         style={{ backgroundColor: '#F6F5F0' }}
-        contentContainerStyle={{ flexGrow: 1, height: pageHeight }}
-        onLayout={(e) =>
-            setPageHeight((prev) => prev ?? e.nativeEvent.layout.height)
-        }
+        contentContainerStyle={{ flexGrow: 1 }}
+        onLayout={(e) => {
+            const h = e.nativeEvent.layout.height
+            setPageHeight((prev) => prev ?? h)
+            setViewHeight(h)
+        }}
         keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
     >
-        <View style={styles.container}>
-            <View style={styles.loginContainer}>
-                <View style={styles.welcomeBackContainer}>
-                    <View style={styles.welcomeBackHeader}>
-                        <Animated.View entering={FadeInDown.duration(1000)} style={styles.welcomeBackHeader_1}>
-                            <Text style={Textstyle.loginHeader}>Welcome back</Text>
-                            <Text style={Textstyle.roleText}>Log in to keep buying, selling or delivering.</Text>
+        <View style={{ height: pageHeight }}>
+            <View style={styles.container}>
+                <View style={styles.loginContainer}>
+                    <View style={styles.welcomeBackContainer}>
+                        <View style={styles.welcomeBackHeader}>
+                            <Animated.View entering={FadeInDown.duration(1000)} style={styles.welcomeBackHeader_1}>
+                                <Text style={Textstyle.loginHeader}>Welcome back</Text>
+                                <Text style={Textstyle.roleText}>Log in to keep buying, selling or delivering.</Text>
+                            </Animated.View>
+                        </View>
+
+                        <View style={styles.textInputContainer}>
+                            <View style={styles.textInputContainer_1}>
+                                <Animated.View entering={FadeInDown.duration(1000).delay(1000)} style={styles.emailContainer}>
+                                    <View style={styles.labelContainer}>
+                                        <Text style={Textstyle.signUplabel}>Email</Text>
+                                    </View>
+
+                                    <View style={styles.emailTextInputContainer}>
+                                        <TextInput style={styles.emailTextInput} placeholder='you@example.com' placeholderTextColor='#757575' />
+                                    </View>
+
+                                    <View style={styles.MessageContainer}>
+                                        <Text style={Textstyle.labelText}></Text>
+                                    </View>
+                                </Animated.View>
+
+                                <Animated.View entering={FadeInDown.duration(1000).delay(1500)} style={styles.passwordContainer}>
+                                    <View style={styles.labelContainer}>
+                                        <Text style={Textstyle.signUplabel}>Password</Text>
+                                    </View>
+
+                                    <View style={styles.emailTextInputContainer}>
+                                        <TextInput
+                                            style={[styles.emailTextInput, { paddingRight: '14%' }]}
+                                            placeholder='At least 5 characters'
+                                            placeholderTextColor='#757575'
+                                            secureTextEntry={!showPassword}
+                                            autoCapitalize='none'
+                                            autoCorrect={false}
+                                            onFocus={() => {
+                                                passwordFocused.current = true
+                                                if (keyboardHeight > 0) pushPageUp()
+                                            }}
+                                            onBlur={() => { passwordFocused.current = false }}
+                                        />
+                                        <Pressable
+                                            style={styles.eyeButton}
+                                            onPress={() => setShowPassword((prev) => !prev)}
+                                            hitSlop={12}
+                                            accessibilityRole='button'
+                                            accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                                        >
+                                            <Ionicons
+                                                name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                                                size={20}
+                                                color='#757575'
+                                            />
+                                        </Pressable>
+                                    </View>
+
+                                    <View style={styles.MessageContainer}>
+                                        <Text style={Textstyle.labelText}></Text>
+                                    </View>
+                                </Animated.View>
+                            </View>
+                        </View>
+                        
+                        <Animated.View entering={FadeInDown.duration(1000).delay(2000)} style={styles.forgotPasswordContainer}>
+                            <View style={styles.forgotPasswordContainer_1}>
+                                <Link href='/(auth)/forgotPassword' style={Textstyle.link}>Forgot password?</Link>
+                            </View>
                         </Animated.View>
                     </View>
 
-                    <View style={styles.textInputContainer}>
-                        <View style={styles.textInputContainer_1}>
-                            <Animated.View entering={FadeInDown.duration(1000).delay(1000)} style={styles.emailContainer}>
-                                <View style={styles.labelContainer}>
-                                    <Text style={Textstyle.signUplabel}>Email</Text>
+                    <View style={styles.loginButtonContainer}>
+                        <View style={styles.loginButtonContainer_1}>
+                            <Animated.View entering={FadeInDown.duration(1000).delay(2500)} style={styles.loginButton}>
+                                <Pressable style={styles.loginButtonStyles}>
+                                    <Text style={[Textstyle.link, {fontSize: 15, textDecorationLine: 'none'}]}>Log in</Text>
+                                </Pressable>
+                            </Animated.View>
+
+                            <Animated.View entering={FadeInDown.duration(1000).delay(3000)} style={styles.continueWith}>
+                                <View style={styles.dash1}>
+                                    <View style={styles.dash_1}></View>
                                 </View>
 
-                                <View style={styles.emailTextInputContainer}>
-                                    <TextInput style={styles.emailTextInput} placeholder='you@example.com' placeholderTextColor='#757575' />
+                                <View style={styles.orContinue}>
+                                    <Text style={[Textstyle.roleHeader, {color: '#3f3f3b', fontSize: 11}]}>or continue with</Text>
                                 </View>
 
-                                <View style={styles.MessageContainer}>
-                                    <Text style={Textstyle.labelText}></Text>
+                                <View style={styles.dash2}>
+                                    <View style={styles.dash_2}></View>
                                 </View>
                             </Animated.View>
 
-                            <Animated.View entering={FadeInDown.duration(1000).delay(1500)} style={styles.passwordContainer}>
-                                <View style={styles.labelContainer}>
-                                    <Text style={Textstyle.signUplabel}>Password</Text>
-                                </View>
+                            <Animated.View entering={FadeInDown.duration(1000).delay(3500)} style={styles.loginOptions}>
+                                <View style={styles.loginOption_1}>
+                                    <View style={styles.googleContainer}>
+                                        <Pressable style={styles.googleStyles}>
+                                            <GoogleIcon />
+                                        </Pressable>
+                                    </View>
 
-                                <View style={styles.emailTextInputContainer}>
-                                    <TextInput style={styles.emailTextInput} placeholder='At least 5 characters' placeholderTextColor='#757575' />
+                                    <View style={styles.appleContainer}>
+                                        <Pressable style={styles.googleStyles}>
+                                            <AppleIcon />
+                                        </Pressable>
+                                    </View>
                                 </View>
+                            </Animated.View>
 
-                                <View style={styles.MessageContainer}>
-                                    <Text style={Textstyle.labelText}></Text>
+                            <Animated.View entering={FadeInDown.duration(1000).delay(4000)} style={styles.createAccount}>
+                                <View style={styles.createAccount_1}>
+                                    <Text style={[Textstyle.roleText]}>Don't have an account?{''}<Link href={signupHref} replace style={[Textstyle.link, {fontSize: 13}]}>Sign up</Link></Text>
                                 </View>
                             </Animated.View>
                         </View>
-                    </View>
-                    
-                    <Animated.View entering={FadeInDown.duration(1000).delay(2000)} style={styles.forgotPasswordContainer}>
-                        <View style={styles.forgotPasswordContainer_1}>
-                            <Link href='/(auth)/forgotPassword' style={Textstyle.link}>Forgot password?</Link>
-                        </View>
-                    </Animated.View>
-                </View>
-
-                <View style={styles.loginButtonContainer}>
-                    <View style={styles.loginButtonContainer_1}>
-                        <Animated.View entering={FadeInDown.duration(1000).delay(2500)} style={styles.loginButton}>
-                            <Pressable style={styles.loginButtonStyles}>
-                                <Text style={[Textstyle.link, {fontSize: 15, textDecorationLine: 'none'}]}>Log in</Text>
-                            </Pressable>
-                        </Animated.View>
-
-                        <Animated.View entering={FadeInDown.duration(1000).delay(3000)} style={styles.continueWith}>
-                            <View style={styles.dash1}>
-                                <View style={styles.dash_1}></View>
-                            </View>
-
-                            <View style={styles.orContinue}>
-                                <Text style={[Textstyle.roleHeader, {color: '#3f3f3b', fontSize: 11}]}>or continue with</Text>
-                            </View>
-
-                            <View style={styles.dash2}>
-                                <View style={styles.dash_2}></View>
-                            </View>
-                        </Animated.View>
-
-                        <Animated.View entering={FadeInDown.duration(1000).delay(3500)} style={styles.loginOptions}>
-                            <View style={styles.loginOption_1}>
-                                <View style={styles.googleContainer}>
-                                    <Pressable style={styles.googleStyles}>
-                                        <GoogleIcon />
-                                    </Pressable>
-                                </View>
-
-                                <View style={styles.appleContainer}>
-                                    <Pressable style={styles.googleStyles}>
-                                        <AppleIcon />
-                                    </Pressable>
-                                </View>
-                            </View>
-                        </Animated.View>
-
-                        <Animated.View entering={FadeInDown.duration(1000).delay(4000)} style={styles.createAccount}>
-                            <View style={styles.createAccount_1}>
-                                <Text style={[Textstyle.roleText]}>Don't have an account?{''}<Link href={signupHref} style={[Textstyle.link, {fontSize: 13}]}>Sign up</Link></Text>
-                            </View>
-                        </Animated.View>
                     </View>
                 </View>
             </View>
         </View>
+
+        <View style={{ height: Math.min(extraSpace, PUSH_UP) }} />
     </ScrollView>
   )
 }
@@ -219,6 +284,16 @@ const styles = StyleSheet.create({
         borderColor: '#DADADA',
         paddingLeft: '5%'
     },
+
+    eyeButton: {
+        position: 'absolute',
+        right: 0,
+        width: '14%',
+        height: '100%',
+        alignItems: 'center',
+        justifyContent: 'center'
+    },
+
 
     MessageContainer : {
         // backgroundColor: 'pink',
