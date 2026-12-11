@@ -71,7 +71,7 @@ export default function SellerSignup() {
         <View style={styles.container}>
           <View style={styles.container_1}>
             <View style={styles.createAccountHeader}>
-              <Animated.View entering={FadeInDown.duration(1000)} style={styles.createAccountHeader_1}>
+              <Animated.View entering={FadeInDown.duration(1000).delay(500)} style={styles.createAccountHeader_1}>
                 <Text style={[Textstyle.loginHeader, {fontSize: 30}]}>Open your shop</Text>
                 <Text style={Textstyle.roleText}>Tell us about your business. Verification comes next.</Text>
               </Animated.View>

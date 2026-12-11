@@ -10,7 +10,7 @@ import Animated, {
   ZoomIn, FadeInDown, FadeIn 
 } from 'react-native-reanimated'
 
-import { Link, useLocalSearchParams, Href } from 'expo-router'
+import { Link, useLocalSearchParams, Href, router } from 'expo-router'
 
 
 const PUSH_UP = 40 // how many pixels the page moves up when the keyboard opens. Smaller = less, bigger = more
@@ -80,7 +80,7 @@ export default function Login() {
                 <View style={styles.loginContainer}>
                     <View style={styles.welcomeBackContainer}>
                         <View style={styles.welcomeBackHeader}>
-                            <Animated.View entering={FadeInDown.duration(1000)} style={styles.welcomeBackHeader_1}>
+                            <Animated.View entering={FadeInDown.duration(1000).delay(500)} style={styles.welcomeBackHeader_1}>
                                 <Text style={Textstyle.loginHeader}>Welcome back</Text>
                                 <Text style={Textstyle.roleText}>Log in to keep buying, selling or delivering.</Text>
                             </Animated.View>
@@ -153,7 +153,7 @@ export default function Login() {
                     <View style={styles.loginButtonContainer}>
                         <View style={styles.loginButtonContainer_1}>
                             <Animated.View entering={FadeInDown.duration(1000).delay(2500)} style={styles.loginButton}>
-                                <Pressable style={styles.loginButtonStyles}>
+                                <Pressable style={styles.loginButtonStyles} onPress={() => router.push('/(auth)/verifyEmail')}>
                                     <Text style={[Textstyle.link, {fontSize: 15, textDecorationLine: 'none'}]}>Log in</Text>
                                 </Pressable>
                             </Animated.View>

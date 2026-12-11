@@ -8,9 +8,11 @@ export default function RootLayout(){
             header: () => <MyHeader />, statusBarStyle: 'dark'
         }}/>
 
-        <Stack.Screen name="buyerSignup"    options={{header: ()=> <MyHeader />, statusBarStyle: 'dark'}}/>
-        <Stack.Screen name="sellerSignup"   options={{header: ()=> <MyHeader />, statusBarStyle: 'dark'}}/>
-        <Stack.Screen name="riderSignup"    options={{header: ()=> <MyHeader />, statusBarStyle: 'dark'}}/>
-        <Stack.Screen name="forgotPassword" options={{headerShown: false}}/>
+        <Stack.Screen name="buyerSignup"    options={{header: () => <MyHeader />, statusBarStyle: 'dark'}}/>
+        <Stack.Screen name="sellerSignup"   options={{header: () => <MyHeader />, statusBarStyle: 'dark'}}/>
+        <Stack.Screen name="riderSignup"    options={{header: () => <MyHeader />, statusBarStyle: 'dark'}}/>
+        <Stack.Screen name="verifyEmail"    options={{header: () => <MyHeader showBack={false} />, statusBarStyle: 'dark'}} />
+        <Stack.Screen name="forgotPassword" options={{header: () => <MyHeader />, statusBarStyle: 'dark'}}/>
+        <Stack.Screen name="setNewPassword" options={{header: () => <MyHeader showBack={false} />, statusBarStyle: 'dark'}} />
     </Stack>
 }

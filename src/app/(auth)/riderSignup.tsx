@@ -78,7 +78,7 @@ export default function RiderSignup() {
         <View style={styles.container}>
           <View style={styles.container_1}>
             <View style={styles.becomeRiderContainer}>
-              <Animated.View entering={FadeInDown.duration(1000)} style={styles.becomeRiderContainer_1}>
+              <Animated.View entering={FadeInDown.duration(1000).delay(500)} style={styles.becomeRiderContainer_1}>
                 <Text style={[Textstyle.loginHeader, {fontSize: 30}]}>Become a rider</Text>
                 <Text style={Textstyle.roleText}>We verify every rider so sellers can trust you.</Text>
               </Animated.View>
