@@ -1,64 +1,149 @@
 import {
-  Keyboard, NativeSyntheticEvent, Pressable, StyleSheet, Text,
+  Keyboard, Pressable, StyleSheet, Text,
   TextInput, TextInputKeyPressEvent, View
 } from 'react-native'
 
 import Animated, {
-  useSharedValue, useAnimatedStyle,
-  withRepeat, withTiming, Easing,
-  ZoomIn, FadeInDown, FadeIn 
+  ZoomIn, FadeInDown
 } from 'react-native-reanimated'
 
-import { ComponentRef, useRef, useState } from 'react'
+import { ComponentRef, useEffect, useRef, useState } from 'react'
 
-import { useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 
 import Textstyle from '@/components/generalStyles'
 
+import { Colors } from '@/constants/colors'
+
 import { Ionicons } from '@expo/vector-icons'
+
+import { api, getApiErrors } from '@/api/client'
+
+const RESEND_SECONDS = 60
 
 export default function VerifyEmail() {
 
-    
+    const router = useRouter()
+
+    // email, role and purpose ('verify' | 'reset') come from the page that sent the user here
+    const { email, role, purpose } = useLocalSearchParams<{ email: string; role: string; purpose?: string }>()
+    const isReset = purpose === 'reset'
 
     const [focusedIndex, setFocusedIndex] = useState<number | null>(null)
 
     const inputs = useRef<(ComponentRef<typeof TextInput> | null)[]>([])
     const [code, setCode] = useState<string[]>(['', '', '', '', '', ''])
 
+    const [status, setStatus] = useState<'idle' | 'loading' | 'success'>('idle')
+    const [error, setError] = useState('')
+    const [info, setInfo] = useState('')
+    const [cooldown, setCooldown] = useState(RESEND_SECONDS)
+    const [resending, setResending] = useState(false)
+
+    // resend countdown
+    useEffect(() => {
+      if (cooldown <= 0) return
+      const t = setTimeout(() => setCooldown((c) => c - 1), 1000)
+      return () => clearTimeout(t)
+    }, [cooldown])
+
     const handleChange = (text: string, i: number) => {
-    const digits = text.replace(/\D/g, '') // numbers only
+      const digits = text.replace(/\D/g, '') // numbers only
+      setError('')
+      setInfo('')
 
-    // pasted code (or autofill): spread it across the boxes
-    if (digits.length > 1) {
+      // pasted code (or autofill): spread it across the boxes
+      if (digits.length > 1) {
+        const next = [...code]
+        digits.slice(0, 6 - i).split('').forEach((d, k) => { next[i + k] = d })
+        setCode(next)
+        const last = Math.min(i + digits.length, 6) - 1
+        if (last >= 5) Keyboard.dismiss()
+        else inputs.current[last + 1]?.focus()
+        return
+      }
+
       const next = [...code]
-      digits.slice(0, 6 - i).split('').forEach((d, k) => { next[i + k] = d })
+      next[i] = digits          // a single digit, or '' if deleted
       setCode(next)
-      const last = Math.min(i + digits.length, 6) - 1
-      if (last >= 5) Keyboard.dismiss()
-      else inputs.current[last + 1]?.focus()
-      return
+
+      if (digits && i < 5) inputs.current[i + 1]?.focus()
+      if (digits && i === 5) Keyboard.dismiss()
     }
 
-    const next = [...code]
-    next[i] = digits          // a single digit, or '' if deleted
-    setCode(next)
-
-    if (digits && i < 5) inputs.current[i + 1]?.focus()
-    if (digits && i === 5) Keyboard.dismiss()
-  }
-
-  const handleKeyPress = (e: TextInputKeyPressEvent, i: number) => {
-    // backspace on an empty box: go back and clear the previous one
-    if (e.nativeEvent.key === 'Backspace' && !code[i] && i > 0) {
-      const next = [...code]
-      next[i - 1] = ''
-      setCode(next)
-      inputs.current[i - 1]?.focus()
+    const handleKeyPress = (e: TextInputKeyPressEvent, i: number) => {
+      // backspace on an empty box: go back and clear the previous one
+      if (e.nativeEvent.key === 'Backspace' && !code[i] && i > 0) {
+        const next = [...code]
+        next[i - 1] = ''
+        setCode(next)
+        inputs.current[i - 1]?.focus()
+      }
     }
-  }
 
-  const router = useRouter()
+    const resetBoxes = () => {
+      setCode(['', '', '', '', '', ''])
+      setTimeout(() => inputs.current[0]?.focus(), 50)
+    }
+
+    const handleVerify = async () => {
+      if (status !== 'idle') return
+      const joined = code.join('')
+
+      if (joined.length < 6) {
+        setError('Enter the 6-digit code')
+        return
+      }
+
+      Keyboard.dismiss()
+      setError('')
+      setInfo('')
+      setStatus('loading')
+
+      try {
+        if (isReset) {
+          const res = await api.post('/auth/verify-reset-code', { email, role, code: joined })
+          setStatus('success')
+          setTimeout(() => {
+            router.replace({
+              pathname: '/setNewPassword',
+              params: { email, role, resetToken: res.data.resetToken },
+            } as any)
+          }, 900)
+        } else {
+          await api.post('/auth/verify-email', { email, role, code: joined })
+          setStatus('success')
+          // email verified: send them to log in as the same role
+          setTimeout(() => {
+            router.replace({ pathname: '/login', params: { role } } as any)
+          }, 900)
+        }
+      } catch (err) {
+        const errors = getApiErrors(err)
+        setError(errors[0]?.message ?? 'Something went wrong. Please try again.')
+        setStatus('idle')
+        resetBoxes()
+      }
+    }
+
+    const handleResend = async () => {
+      if (cooldown > 0 || resending) return
+      setResending(true)
+      setError('')
+      setInfo('')
+
+      try {
+        await api.post('/auth/resend-code', { email, role, purpose: isReset ? 'reset' : 'verify' })
+        setCooldown(RESEND_SECONDS)
+        setInfo('A new code has been sent')
+        resetBoxes()
+      } catch (err) {
+        const errors = getApiErrors(err)
+        setError(errors[0]?.message ?? 'Could not resend the code. Please try again.')
+      } finally {
+        setResending(false)
+      }
+    }
 
   return (
     <View style={styles.container}>
@@ -77,7 +162,7 @@ export default function VerifyEmail() {
 
                 <Animated.View entering={FadeInDown.duration(1000).delay(1500)} style={styles.verifyOtherText}>
                     <Text style={Textstyle.roleText}>We sent a 6-digit code to</Text>
-                    <Text style={[Textstyle.roleHeader, {fontSize: 13}]}>ada@example.com</Text>
+                    <Text style={[Textstyle.roleHeader, {fontSize: 13}]} numberOfLines={1}>{email}</Text>
                 </Animated.View>
             </View>
         </View>
@@ -85,64 +170,31 @@ export default function VerifyEmail() {
         <View style={styles.codeContainer}>
             <View style={styles.codeContainer_1}>
                 <Animated.View entering={FadeInDown.duration(1000).delay(2000)} style={styles.textInputContainer}>
-                    <TextInput
-                      ref={(el) => { inputs.current[0] = el }}
-                      value={code[0]}
-                      style={[styles.textInputStyles, { borderColor: focusedIndex === 0 ? '#C6FF00' : 'transparent' }]}
-                      keyboardType='number-pad' selectionColor='#C6FF00'
-                      onChangeText={(t) => handleChange(t, 0)}
-                      onKeyPress={(e) => handleKeyPress(e, 0)}
-                      onFocus={() => setFocusedIndex(0)} onBlur={() => setFocusedIndex(null)}
-                    />
-                    <TextInput
-                      ref={(el) => { inputs.current[1] = el }}
-                      value={code[1]}
-                      style={[styles.textInputStyles, { borderColor: focusedIndex === 1 ? '#C6FF00' : 'transparent' }]}
-                      keyboardType='number-pad' selectionColor='#C6FF00'
-                      onChangeText={(t) => handleChange(t, 1)}
-                      onKeyPress={(e) => handleKeyPress(e, 1)}
-                      onFocus={() => setFocusedIndex(1)} onBlur={() => setFocusedIndex(null)}
-                    />
-                    <TextInput
-                      ref={(el) => { inputs.current[2] = el }}
-                      value={code[2]}
-                      style={[styles.textInputStyles, { borderColor: focusedIndex === 2 ? '#C6FF00' : 'transparent' }]}
-                      keyboardType='number-pad' selectionColor='#C6FF00'
-                      onChangeText={(t) => handleChange(t, 2)}
-                      onKeyPress={(e) => handleKeyPress(e, 2)}
-                      onFocus={() => setFocusedIndex(2)} onBlur={() => setFocusedIndex(null)}
-                    />
-                    <TextInput
-                      ref={(el) => { inputs.current[3] = el }}
-                      value={code[3]}
-                      style={[styles.textInputStyles, { borderColor: focusedIndex === 3 ? '#C6FF00' : 'transparent' }]}
-                      keyboardType='number-pad' selectionColor='#C6FF00'
-                      onChangeText={(t) => handleChange(t, 3)}
-                      onKeyPress={(e) => handleKeyPress(e, 3)}
-                      onFocus={() => setFocusedIndex(3)} onBlur={() => setFocusedIndex(null)}
-                    />
-                    <TextInput
-                      ref={(el) => { inputs.current[4] = el }}
-                      value={code[4]}
-                      style={[styles.textInputStyles, { borderColor: focusedIndex === 4 ? '#C6FF00' : 'transparent' }]}
-                      keyboardType='number-pad' selectionColor='#C6FF00'
-                      onChangeText={(t) => handleChange(t, 4)}
-                      onKeyPress={(e) => handleKeyPress(e, 4)}
-                      onFocus={() => setFocusedIndex(4)} onBlur={() => setFocusedIndex(null)}
-                    />
-                    <TextInput
-                      ref={(el) => { inputs.current[5] = el }}
-                      value={code[5]}
-                      style={[styles.textInputStyles, { borderColor: focusedIndex === 5 ? '#C6FF00' : 'transparent' }]}
-                      keyboardType='number-pad' selectionColor='#C6FF00'
-                      onChangeText={(t) => handleChange(t, 5)}
-                      onKeyPress={(e) => handleKeyPress(e, 5)}
-                      onFocus={() => setFocusedIndex(5)} onBlur={() => setFocusedIndex(null)}
-                    />
+                    {[0, 1, 2, 3, 4, 5].map((i) => (
+                      <TextInput
+                        key={i}
+                        ref={(el) => { inputs.current[i] = el }}
+                        value={code[i]}
+                        style={[
+                          styles.textInputStyles,
+                          { borderColor: error ? Colors.alert : focusedIndex === i ? '#C6FF00' : 'transparent' }
+                        ]}
+                        keyboardType='number-pad' selectionColor='#C6FF00'
+                        editable={status === 'idle'}
+                        onChangeText={(t) => handleChange(t, i)}
+                        onKeyPress={(e) => handleKeyPress(e, i)}
+                        onFocus={() => setFocusedIndex(i)} onBlur={() => setFocusedIndex(null)}
+                      />
+                    ))}
                 </Animated.View>
 
                 <Animated.View entering={FadeInDown.duration(1000).delay(2500)} style={styles.messageContainer}>
-                    <Text style={Textstyle.roleText}>Enter the code we sent you</Text>
+                    <Text
+                      numberOfLines={2}
+                      style={[Textstyle.roleText, error ? { color: Colors.alert } : null, { textAlign: 'center' }]}
+                    >
+                      {error || info || 'Enter the code we sent you'}
+                    </Text>
                 </Animated.View>
             </View>
         </View>
@@ -151,13 +203,34 @@ export default function VerifyEmail() {
             <View style={styles.buttonContainer_1}>
                 <View style={styles.verifyButtonContainer}>
                     <Animated.View entering={FadeInDown.duration(1000).delay(3000)} style={styles.verifyButtonContainer_1}>
-                        <Pressable style={styles.verifyButton}>
-                            <Text style={[Textstyle.link, {fontSize: 15, textDecorationLine: 'none'}]}>Continue</Text>
+                        <Pressable
+                          onPress={handleVerify}
+                          disabled={status !== 'idle'}
+                          style={({ pressed }) => [styles.verifyButton, pressed && { transform: [{ scale: 0.97 }] }]}
+                        >
+                            {status === 'success' ? (
+                              <Animated.View entering={ZoomIn.duration(300)} style={styles.successCircle}>
+                                <Ionicons name='checkmark' size={20} color='#C6FF00' />
+                              </Animated.View>
+                            ) : (
+                              <Text style={[Textstyle.link, {fontSize: 15, textDecorationLine: 'none'}]}>
+                                {status === 'loading' ? 'Verifying...' : 'Continue'}
+                              </Text>
+                            )}
                         </Pressable>
                     </Animated.View>
 
                     <Animated.View entering={FadeInDown.duration(1000).delay(3500)} style={styles.resendContainer}>
-                        <Text style={Textstyle.roleText}>Didn't get a code?{''}<Text style={[Textstyle.link, {fontSize: 13}]}> Resend</Text> in </Text>
+                        {cooldown > 0 ? (
+                          <Text style={Textstyle.roleText}>Didn't get a code? Resend in {cooldown}s</Text>
+                        ) : (
+                          <Text style={Textstyle.roleText}>
+                            Didn't get a code?
+                            <Text onPress={handleResend} style={[Textstyle.link, {fontSize: 13}]}>
+                              {resending ? ' Sending...' : ' Resend'}
+                            </Text>
+                          </Text>
+                        )}
                     </Animated.View>
                 </View>
             </View>
@@ -306,6 +379,15 @@ const styles = StyleSheet.create({
         width: '100%',
         height: '100%',
         borderRadius: 15,
+        alignItems: 'center',
+        justifyContent: 'center'
+    },
+
+    successCircle: {
+        width: 30,
+        height: 30,
+        borderRadius: 15,
+        backgroundColor: '#0A0A0A',
         alignItems: 'center',
         justifyContent: 'center'
     },

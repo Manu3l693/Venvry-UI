@@ -10,11 +10,49 @@ import {
 import { useAssets } from "expo-asset";
 
 import MyHeader from "@/components/myHeader";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
 
 SplashScreen.preventAutoHideAsync();
 
+// decides which screens exist, based on who is logged in
+function Navigator() {
+  const { user, isLoading } = useAuth();
+
+  // hide the native splash only once we know if someone is logged in
+  useEffect(() => {
+    if (!isLoading) SplashScreen.hideAsync();
+  }, [isLoading]);
+
+  if (isLoading) return null;
+
+  return (
+    <Stack>
+      {/* logged out: splash, role select, onboarding and all the auth pages */}
+      <Stack.Protected guard={!user}>
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="role-select" options={{ header: () => <MyHeader showBack={false} />, statusBarStyle: 'dark' }} />
+        <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+      </Stack.Protected>
+
+      {/* logged in: only the app for your own role */}
+      <Stack.Protected guard={user?.role === 'buyer'}>
+        <Stack.Screen name="(buyer)" options={{ headerShown: false }} />
+      </Stack.Protected>
+
+      <Stack.Protected guard={user?.role === 'seller'}>
+        <Stack.Screen name="(seller)" options={{ headerShown: false }} />
+      </Stack.Protected>
+
+      <Stack.Protected guard={user?.role === 'rider'}>
+        <Stack.Screen name="(rider)" options={{ headerShown: false }} />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
 export default function RootLayout() {
-  // 1. all hooks first
+  // all hooks first
   const [loaded] = useFonts({
     Manrope_500Medium,
     Manrope_700Bold,
@@ -29,22 +67,12 @@ export default function RootLayout() {
     require('@/assets/images/riderSplash.png'),
   ]);
 
-  // 2. one effect, hide the splash only when fonts AND images are ready
-  useEffect(() => {
-    if (loaded && assets) SplashScreen.hideAsync();
-  }, [loaded, assets]);
-
-  // 3. one early return, after every hook
+  // one early return, after every hook
   if (!loaded || !assets) return null;
 
   return (
-    <Stack>
-      <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="role-select" options={{ header: () => <MyHeader showBack={false} />, statusBarStyle: 'dark'}} />
-      <Stack.Screen name="(buyer)" options={{ headerShown: false }} />
-      <Stack.Screen name="(seller)" options={{ headerShown: false }} />
-      <Stack.Screen name="(rider)" options={{ headerShown: false }} />
-      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-    </Stack>
+    <AuthProvider>
+      <Navigator />
+    </AuthProvider>
   );
 }

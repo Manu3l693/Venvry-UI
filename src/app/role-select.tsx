@@ -55,7 +55,7 @@ export default function SelectRole() {
 
                 <Animated.View entering={FadeInDown.duration(500).delay(1000)} style={styles.buyerContainer}>
                     <View style={styles.buyerContainer_1}>
-                        <Pressable style={({ pressed }) => [styles.roleButton, {backgroundColor: '#0A0A0A'}, pressed && { transform: [{ scale: 0.97 }] }]} onPress={() => {router.push('/buyerSplash')}}>
+                        <Pressable style={({ pressed }) => [styles.roleButton, {backgroundColor: '#0A0A0A'}, pressed && { transform: [{ scale: 0.97 }] }]} onPress={() => {router.push('/(onboarding)/buyerSplash')}}>
                             <View style={styles.iconContainer}>
                                 <View style={[styles.iconContainer_1, {backgroundColor: '#C6FF00'}]}>
                                     <Ionicons name='bag' size={20} color='#0A0A0A'/>
@@ -82,7 +82,7 @@ export default function SelectRole() {
 
                 <Animated.View entering={FadeInDown.duration(500).delay(1500)} style={styles.sellerContainer}>
                     <View style={styles.sellerContainer_1}>
-                        <Pressable style={({ pressed }) => [styles.roleButton, {backgroundColor: '#C6FF00'}, pressed && { transform: [{ scale: 0.97 }] }]} onPress={() => {router.push('/sellerSplash')}}>
+                        <Pressable style={({ pressed }) => [styles.roleButton, {backgroundColor: '#C6FF00'}, pressed && { transform: [{ scale: 0.97 }] }]} onPress={() => {router.push('/(onboarding)/sellerSplash')}}>
                             <View style={styles.iconContainer}>
                                 <View style={[styles.iconContainer_1, {backgroundColor: '#0A0A0A'}]}>
                                     <Ionicons name='videocam' size={20} color='#C6FF00'/>
@@ -109,7 +109,7 @@ export default function SelectRole() {
 
                 <Animated.View entering={FadeInDown.duration(500).delay(2000)} style={styles.riderContainer}>
                     <View style={styles.riderContainer_1}>
-                        <Pressable style={({ pressed }) => [styles.roleButton, {backgroundColor: '#F6F5F0'}, pressed && { transform: [{ scale: 0.97 }] }]} onPress={() => {router.push('/riderSplash')}}>
+                        <Pressable style={({ pressed }) => [styles.roleButton, {backgroundColor: '#F6F5F0'}, pressed && { transform: [{ scale: 0.97 }] }]} onPress={() => {router.push('/(onboarding)/riderSplash')}}>
                             <View style={styles.iconContainer}>
                                 <View style={[styles.iconContainer_1, {backgroundColor: '#0A0A0A'}]}>
                                     <Ionicons name='bicycle' size={20} color='#C6FF00'/>

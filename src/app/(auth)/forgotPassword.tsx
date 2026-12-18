@@ -1,19 +1,65 @@
-import { StyleSheet, Text, TextInput, View, Pressable } from 'react-native'
+import { Keyboard, StyleSheet, Text, TextInput, View, Pressable } from 'react-native'
+import { useState } from 'react'
 
 import Textstyle from '@/components/generalStyles'
+import { Colors } from '@/constants/colors'
 
 import { Ionicons } from '@expo/vector-icons'
-import { Link, useRouter } from 'expo-router'
+import { Link, useLocalSearchParams, useRouter } from 'expo-router'
 
-import Animated, {
-  useSharedValue, useAnimatedStyle,
-  withRepeat, withTiming, Easing,
-  ZoomIn, FadeInDown, FadeIn 
-} from 'react-native-reanimated'
+import Animated, { ZoomIn, FadeInDown } from 'react-native-reanimated'
+
+import { api, getApiErrors, messagesFor, FieldError } from '@/api/client'
 
 export default function ForgotPassword() {
 
   const router = useRouter()
+
+  // the role comes from the login page, so we reset the right account
+  const { role } = useLocalSearchParams<{ role?: string }>()
+
+  const [email, setEmail] = useState('')
+  const [errors, setErrors] = useState<FieldError[]>([])
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success'>('idle')
+
+  const handleSendCode = async () => {
+    if (status !== 'idle') return
+
+    Keyboard.dismiss()
+    setErrors([])
+
+    if (!role) {
+      setErrors([{ field: 'form', message: 'Go back to the login page and try again.' }])
+      return
+    }
+
+    if (!email.trim()) {
+      setErrors([{ field: 'email', message: 'Enter your email' }])
+      return
+    }
+
+    setStatus('loading')
+
+    try {
+      const cleanEmail = email.trim().toLowerCase()
+      await api.post('/auth/forgot-password', { email: cleanEmail, role })
+      setStatus('success')
+      setTimeout(() => {
+        router.push({
+          pathname: '/verifyEmail',
+          params: { email: cleanEmail, role, purpose: 'reset' },
+        } as any)
+        // let the button go back to normal if they come back to this page
+        setTimeout(() => setStatus('idle'), 400)
+      }, 900)
+    } catch (err) {
+      const apiErrors = getApiErrors(err)
+      setErrors(apiErrors.length ? apiErrors : [{ field: 'form', message: 'Something went wrong. Please try again.' }])
+      setStatus('idle')
+    }
+  }
+
+  const emailError = messagesFor(errors, 'email')[0] || messagesFor(errors, 'form')[0] || ''
 
   return (
     <View style={styles.container}>
@@ -43,11 +89,21 @@ export default function ForgotPassword() {
             </View>
 
             <View style={styles.inputContainer}>
-              <TextInput style={styles.textInputStyles} placeholder='you@example.com' placeholderTextColor='#757575'/>
+              <TextInput
+                style={[styles.textInputStyles, emailError ? { borderColor: Colors.alert } : null]}
+                placeholder='you@example.com'
+                placeholderTextColor='#757575'
+                value={email}
+                onChangeText={(t) => { setEmail(t); if (errors.length) setErrors([]) }}
+                keyboardType='email-address'
+                autoCapitalize='none'
+                autoCorrect={false}
+                editable={status === 'idle'}
+              />
             </View>
 
             <View style={styles.messageContainer}>
-              <Text style={Textstyle.labelText}></Text>
+              <Text numberOfLines={2} style={[Textstyle.labelText, { color: Colors.alert }]}>{emailError}</Text>
             </View>
           </Animated.View>
         </View>
@@ -56,8 +112,20 @@ export default function ForgotPassword() {
           <View style={styles.sendCodeContainer_1}>
             <View style={styles.buttonContainer}>
               <Animated.View entering={FadeInDown.duration(1000).delay(2500)} style={styles.buttonContainer_1}>
-                <Pressable style={styles.codeButtonStyles} onPress={() => router.push('/(auth)/setNewPassword')}>
-                  <Text style={[Textstyle.link, {fontSize: 15, textDecorationLine: 'none'}]}>Send code</Text>
+                <Pressable
+                  style={({ pressed }) => [styles.codeButtonStyles, pressed && { transform: [{ scale: 0.97 }] }]}
+                  onPress={handleSendCode}
+                  disabled={status !== 'idle'}
+                >
+                  {status === 'success' ? (
+                    <Animated.View entering={ZoomIn.duration(300)} style={styles.successCircle}>
+                      <Ionicons name='checkmark' size={20} color='#C6FF00' />
+                    </Animated.View>
+                  ) : (
+                    <Text style={[Textstyle.link, {fontSize: 15, textDecorationLine: 'none'}]}>
+                      {status === 'loading' ? 'Sending...' : 'Send code'}
+                    </Text>
+                  )}
                 </Pressable>
               </Animated.View>
 
@@ -213,6 +281,15 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+
+  successCircle: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: '#0A0A0A',
     alignItems: 'center',
     justifyContent: 'center'
   },

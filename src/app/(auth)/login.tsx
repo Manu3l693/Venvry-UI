@@ -1,16 +1,16 @@
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
-import {  ComponentRef, useEffect, useRef, useState } from 'react'
+import { ComponentRef, useEffect, useRef, useState } from 'react'
 
 import Textstyle from '@/components/generalStyles'
 import { GoogleIcon, AppleIcon } from '@/components/socialIcons'
+import { Colors } from '@/constants/colors'
 import { Ionicons } from '@expo/vector-icons'
-import Animated, {
-  useSharedValue, useAnimatedStyle,
-  withRepeat, withTiming, Easing,
-  ZoomIn, FadeInDown, FadeIn 
-} from 'react-native-reanimated'
+import Animated, { ZoomIn, FadeInDown } from 'react-native-reanimated'
 
 import { Link, useLocalSearchParams, Href, router } from 'expo-router'
+
+import { api, getApiErrors, getErrorCode, messagesFor, FieldError } from '@/api/client'
+import { useAuth } from '@/context/AuthContext'
 
 
 const PUSH_UP = 40 // how many pixels the page moves up when the keyboard opens. Smaller = less, bigger = more
@@ -25,6 +25,13 @@ export default function Login() {
 
     const { role } = useLocalSearchParams<{ role?: string }>()
     const signupHref: Href = (role && signupRoutes[role]) || '/role-select'
+
+    const { signIn } = useAuth()
+
+    const [email, setEmail] = useState('')
+    const [password, setPassword] = useState('')
+    const [errors, setErrors] = useState<FieldError[]>([])
+    const [status, setStatus] = useState<'idle' | 'loading' | 'success'>('idle')
 
     const [showPassword, setShowPassword] = useState(false)
 
@@ -62,6 +69,59 @@ export default function Login() {
         }
     }, [keyboardHeight])
 
+    // first error message for a field (email, password or form)
+    const firstError = (field: string) => messagesFor(errors, field)[0] ?? ''
+
+    const handleLogin = async () => {
+        if (status !== 'idle') return
+
+        Keyboard.dismiss()
+        setErrors([])
+
+        if (!role) {
+            setErrors([{ field: 'form', message: 'Choose a role first, then log in.' }])
+            return
+        }
+
+        const found: FieldError[] = []
+        if (!email.trim()) found.push({ field: 'email', message: 'Enter your email' })
+        if (!password) found.push({ field: 'password', message: 'Enter your password' })
+        if (found.length) {
+            setErrors(found)
+            return
+        }
+
+        setStatus('loading')
+
+        try {
+            const res = await api.post('/auth/login', {
+                email: email.trim().toLowerCase(),
+                password,
+                role,
+            })
+            setStatus('success')
+            // signIn flips the guards in the root layout, which moves the user to their home screen
+            setTimeout(() => signIn(res.data), 900)
+        } catch (err) {
+            // account exists but the email was never verified: the backend sent a new code
+            if (getErrorCode(err) === 'EMAIL_NOT_VERIFIED') {
+                setStatus('idle')
+                router.push({
+                    pathname: '/verifyEmail',
+                    params: { email: email.trim().toLowerCase(), role, purpose: 'verify' },
+                } as any)
+                return
+            }
+
+            const apiErrors = getApiErrors(err)
+            setErrors(apiErrors.length ? apiErrors : [{ field: 'form', message: 'Something went wrong. Please try again.' }])
+            setStatus('idle')
+        }
+    }
+
+    const emailError = firstError('email')
+    const passwordError = firstError('password') || firstError('form')
+
   return (
     <ScrollView
         ref={scrollRef}
@@ -94,11 +154,21 @@ export default function Login() {
                                     </View>
 
                                     <View style={styles.emailTextInputContainer}>
-                                        <TextInput style={styles.emailTextInput} placeholder='you@example.com' placeholderTextColor='#757575' />
+                                        <TextInput
+                                            style={[styles.emailTextInput, emailError ? { borderColor: '#DADADA' } : null]}
+                                            placeholder='you@example.com'
+                                            placeholderTextColor='#757575'
+                                            value={email}
+                                            onChangeText={(t) => { setEmail(t); if (errors.length) setErrors([]) }}
+                                            keyboardType='email-address'
+                                            autoCapitalize='none'
+                                            autoCorrect={false}
+                                            editable={status === 'idle'}
+                                        />
                                     </View>
 
                                     <View style={styles.MessageContainer}>
-                                        <Text style={Textstyle.labelText}></Text>
+                                        <Text numberOfLines={2} style={[Textstyle.labelText, { color: Colors.alert }]}>{emailError}</Text>
                                     </View>
                                 </Animated.View>
 
@@ -109,12 +179,19 @@ export default function Login() {
 
                                     <View style={styles.emailTextInputContainer}>
                                         <TextInput
-                                            style={[styles.emailTextInput, { paddingRight: '14%' }]}
-                                            placeholder='At least 5 characters'
+                                            style={[
+                                                styles.emailTextInput,
+                                                { paddingRight: '14%' },
+                                                passwordError ? { borderColor: '#DADADA' } : null
+                                            ]}
+                                            placeholder='Enter your password'
                                             placeholderTextColor='#757575'
+                                            value={password}
+                                            onChangeText={(t) => { setPassword(t); if (errors.length) setErrors([]) }}
                                             secureTextEntry={!showPassword}
                                             autoCapitalize='none'
                                             autoCorrect={false}
+                                            editable={status === 'idle'}
                                             onFocus={() => {
                                                 passwordFocused.current = true
                                                 if (keyboardHeight > 0) pushPageUp()
@@ -137,7 +214,7 @@ export default function Login() {
                                     </View>
 
                                     <View style={styles.MessageContainer}>
-                                        <Text style={Textstyle.labelText}></Text>
+                                        <Text numberOfLines={2} style={[Textstyle.labelText, { color: Colors.alert }]}>{passwordError}</Text>
                                     </View>
                                 </Animated.View>
                             </View>
@@ -145,7 +222,12 @@ export default function Login() {
                         
                         <Animated.View entering={FadeInDown.duration(1000).delay(2000)} style={styles.forgotPasswordContainer}>
                             <View style={styles.forgotPasswordContainer_1}>
-                                <Link href='/(auth)/forgotPassword' style={Textstyle.link}>Forgot password?</Link>
+                                <Link
+                                    href={{ pathname: '/(auth)/forgotPassword', params: { role } } as Href}
+                                    style={Textstyle.link}
+                                >
+                                    Forgot password?
+                                </Link>
                             </View>
                         </Animated.View>
                     </View>
@@ -153,8 +235,20 @@ export default function Login() {
                     <View style={styles.loginButtonContainer}>
                         <View style={styles.loginButtonContainer_1}>
                             <Animated.View entering={FadeInDown.duration(1000).delay(2500)} style={styles.loginButton}>
-                                <Pressable style={styles.loginButtonStyles} onPress={() => router.push('/(auth)/verifyEmail')}>
-                                    <Text style={[Textstyle.link, {fontSize: 15, textDecorationLine: 'none'}]}>Log in</Text>
+                                <Pressable
+                                    style={({ pressed }) => [styles.loginButtonStyles, pressed && { transform: [{ scale: 0.97 }] }]}
+                                    onPress={handleLogin}
+                                    disabled={status !== 'idle'}
+                                >
+                                    {status === 'success' ? (
+                                        <Animated.View entering={ZoomIn.duration(300)} style={styles.successCircle}>
+                                            <Ionicons name='checkmark' size={20} color='#C6FF00' />
+                                        </Animated.View>
+                                    ) : (
+                                        <Text style={[Textstyle.link, {fontSize: 15, textDecorationLine: 'none'}]}>
+                                            {status === 'loading' ? 'Logging in...' : 'Log in'}
+                                        </Text>
+                                    )}
                                 </Pressable>
                             </Animated.View>
 
@@ -349,6 +443,15 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         borderRadius: 15
+    },
+
+    successCircle: {
+        width: 30,
+        height: 30,
+        borderRadius: 15,
+        backgroundColor: '#0A0A0A',
+        alignItems: 'center',
+        justifyContent: 'center'
     },
 
     continueWith: {

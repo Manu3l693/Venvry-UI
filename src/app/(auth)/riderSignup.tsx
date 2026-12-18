@@ -3,27 +3,33 @@ import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } fr
 import {  ComponentRef, useEffect, useRef, useState } from 'react'
 import { Ionicons } from '@expo/vector-icons'
 
-import Animated, {
-  useSharedValue, useAnimatedStyle,
-  withRepeat, withTiming, Easing,
-  ZoomIn, FadeInDown, FadeIn 
-} from 'react-native-reanimated'
+import Animated, { ZoomIn, FadeInDown } from 'react-native-reanimated'
 
 import Textstyle from '@/components/generalStyles'
+import { Colors } from '@/constants/colors'
 
 import { GoogleIcon, AppleIcon } from '@/components/socialIcons'
-import { Link } from 'expo-router'
+import { Link, useRouter } from 'expo-router'
+
+import { api, getApiErrors, messagesFor, FieldError } from '@/api/client'
 
 
 const PUSH_UP = 80 // how many pixels the page moves up when the keyboard opens. Smaller = less, bigger = more
 
+const vehicles = ['Motorbike', 'Bicycle', 'Van'] as const
+type Vehicle = (typeof vehicles)[number]
+
 
 export default function RiderSignup() {
 
-  const vehicles = ['Motorbike', 'Bicycle', 'Van'] as const;
-  type Vehicle = (typeof vehicles)[number];
+  const router = useRouter()
 
-  const [vehicle, setVehicle] = useState<Vehicle | null>(null); // nothing selected at first
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [vehicle, setVehicle] = useState<Vehicle | null>(null) // nothing selected at first
+  const [errors, setErrors] = useState<FieldError[]>([])
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success'>('idle')
 
   const [showPassword, setShowPassword] = useState(false)
 
@@ -61,6 +67,51 @@ export default function RiderSignup() {
     }
   }, [keyboardHeight])
 
+  // the first error message for a field (shows one at a time, the next one appears as the user fixes it)
+  const errorFor = (field: string) => messagesFor(errors, field)[0]
+
+  // when the user edits a field, clear that field's error (and any general error)
+  const clearErrors = (field: string) =>
+    setErrors((prev) => prev.filter((e) => e.field !== field && e.field !== 'form'))
+
+  const handleSignUp = async () => {
+    if (status !== 'idle') return
+
+    Keyboard.dismiss()
+    setErrors([])
+
+    // the vehicle is required: check it here before calling the server
+    if (!vehicle) {
+      setErrors([{ field: 'vehicle', message: 'Choose your vehicle' }])
+      return
+    }
+
+    setStatus('loading')
+
+    try {
+      const { data } = await api.post('/auth/register', {
+        name,
+        email: email.trim(),
+        password,
+        role: 'rider',
+        vehicle: vehicle.toLowerCase(),
+      })
+
+      // show the tick for a moment, then go to the verify screen
+      setStatus('success')
+      setTimeout(() => {
+        router.push({
+          pathname: '/verifyEmail',
+          params: { email: data.email, role: 'rider', purpose: 'verify' },
+        })
+        setStatus('idle') // resets the button, in case the user comes back to this screen
+      }, 900)
+    } catch (err) {
+      setErrors(getApiErrors(err))
+      setStatus('idle')
+    }
+  }
+
   return (
     <ScrollView
     ref={scrollRef}
@@ -92,11 +143,19 @@ export default function RiderSignup() {
                   </View>
 
                   <View style={styles.textInputContainer}>
-                    <TextInput style={styles.textInputStyle} placeholder='As on your NIN' placeholderTextColor='#757575'/>
+                    <TextInput
+                      style={styles.textInputStyle}
+                      placeholder='As on your NIN'
+                      placeholderTextColor='#757575'
+                      value={name}
+                      onChangeText={(t) => { setName(t); clearErrors('name') }}
+                      autoCapitalize='words'
+                      autoCorrect={false}
+                    />
                   </View>
 
                   <View style={styles.messageContainer}>
-                    <Text style={Textstyle.labelText}></Text>
+                    <Text style={[Textstyle.labelText, {color: Colors.alert}]} numberOfLines={2}>{errorFor('name')}</Text>
                   </View>
                 </Animated.View>
 
@@ -106,11 +165,20 @@ export default function RiderSignup() {
                   </View>
 
                   <View style={styles.textInputContainer}>
-                    <TextInput style={styles.textInputStyle} placeholder='you@example.com' placeholderTextColor='#757575'/>
+                    <TextInput
+                      style={styles.textInputStyle}
+                      placeholder='you@example.com'
+                      placeholderTextColor='#757575'
+                      value={email}
+                      onChangeText={(t) => { setEmail(t); clearErrors('email') }}
+                      keyboardType='email-address'
+                      autoCapitalize='none'
+                      autoCorrect={false}
+                    />
                   </View>
 
                   <View style={styles.messageContainer}>
-                    <Text style={Textstyle.labelText}></Text>
+                    <Text style={[Textstyle.labelText, {color: Colors.alert}]} numberOfLines={2}>{errorFor('email')}</Text>
                   </View>
                 </Animated.View>
 
@@ -124,6 +192,8 @@ export default function RiderSignup() {
                       style={[styles.textInputStyle, { paddingRight: '14%' }]}
                       placeholder='At least 8 characters'
                       placeholderTextColor='#757575'
+                      value={password}
+                      onChangeText={(t) => { setPassword(t); clearErrors('password') }}
                       secureTextEntry={!showPassword}
                       autoCapitalize='none'
                       autoCorrect={false}
@@ -149,7 +219,10 @@ export default function RiderSignup() {
                   </View>
 
                   <View style={styles.messageContainer}>
-                    <Text style={Textstyle.labelText}></Text>
+                    {/* password errors, or a general error (no internet, too many attempts, ...) */}
+                    <Text style={[Textstyle.labelText, {color: Colors.alert}]} numberOfLines={2}>
+                      {errorFor('password') ?? errorFor('form')}
+                    </Text>
                   </View>
                 </Animated.View>
 
@@ -165,7 +238,7 @@ export default function RiderSignup() {
                         return (
                           <Pressable
                             key={v}
-                            onPress={() => setVehicle(v)}
+                            onPress={() => { setVehicle(v); clearErrors('vehicle') }}
                             accessibilityRole="radio"
                             accessibilityState={{ selected }}
                             style={{
@@ -186,7 +259,7 @@ export default function RiderSignup() {
                   </View>
 
                   <View style={styles.messageContainer}>
-                    <Text style={Textstyle.labelText}></Text>
+                    <Text style={[Textstyle.labelText, {color: Colors.alert}]} numberOfLines={2}>{errorFor('vehicle')}</Text>
                   </View>
                 </Animated.View>
               </View>
@@ -196,8 +269,24 @@ export default function RiderSignup() {
               <View style={styles.signupButtonContainer_1}>
 
                 <Animated.View entering={FadeInDown.duration(1000).delay(3000)} style={styles.riderSignupContainer}>
-                  <Pressable style={styles.signupButtonStyles}>
-                    <Text style={[Textstyle.link, {fontSize: 15, textDecorationLine: 'none'}]}>Create account</Text>
+                  <Pressable
+                    onPress={handleSignUp}
+                    disabled={status !== 'idle'}
+                    style={({ pressed }) => [
+                      styles.signupButtonStyles,
+                      pressed && { transform: [{ scale: 0.97 }] },
+                      status === 'loading' && { opacity: 0.6 },
+                    ]}
+                  >
+                    {status === 'success' ? (
+                      <Animated.View entering={ZoomIn.duration(300)} style={styles.successCircle}>
+                        <Ionicons name='checkmark' size={18} color='#C6FF00' />
+                      </Animated.View>
+                    ) : (
+                      <Text style={[Textstyle.link, {fontSize: 15, textDecorationLine: 'none'}]}>
+                        {status === 'loading' ? 'Creating...' : 'Create account'}
+                      </Text>
+                    )}
                   </Pressable>
                 </Animated.View>
 
@@ -379,6 +468,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 15
+  },
+
+  successCircle: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: '#0A0A0A',
+    alignItems: 'center',
+    justifyContent: 'center'
   },
 
   orContinueWith: {
